@@ -210,6 +210,9 @@ class PlayerSerializer < Oj::Serializer
 end
 ```
 
+With a single name and no block, `attribute :first_name` calls the serializer's
+`first_name` method if defined, otherwise it reads `first_name` from the object.
+
 You can serialize custom values by specifying that a method is an `attribute`:
 
 ```ruby
