@@ -411,7 +411,7 @@ protected
     #     "#{ first_name } #{ last_name }"
     #   end
     def attribute(name = nil, **options, &block)
-      options[:attribute] = :serializer
+      options[:attribute] = name && !block ? :auto : :serializer
       if name
         define_method(name, &block) if block
         add_attribute(name, **options)
@@ -705,7 +705,15 @@ protected
     # Internal: Generates write_to_json and render_as_hash methods optimized for
     # the specified configuration.
     def prepare_serializer
-      attributes = prepare_attributes
+      # Resolve named attributes here so methods declared after the attribute
+      # or inherited by a subclass take precedence over object methods.
+      attributes = prepare_attributes.transform_values do |options|
+        next options unless options[:attribute] == :auto
+
+        source = options.fetch(:value_from)
+        strategy = method_defined?(source) || private_method_defined?(source) ? :serializer : :method
+        options.merge(attribute: strategy)
+      end
       class_eval(code_to_write_to_json(attributes))
       class_eval(code_to_render_as_hash(attributes))
     end
